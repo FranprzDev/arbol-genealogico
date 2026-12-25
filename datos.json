@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "proyecto": "Árbol genealógico verificable de Francisco Pérez",
+    "repositorio": "arbol-genealogico",
+    "persona_raiz": "p001",
+    "ultima_actualizacion": "2026-12-25",
+    "idioma": "es",
+    "visibilidad": "publico",
+    "descripcion": "Fuente única de verdad para hechos estructurados. Toda afirmación genealógica vive aquí y se clasifica por evidencia. Los relatos orales van en HISTORIAS.md y no se tratan como hechos.",
+    "reglas_privacidad": {
+      "repositorio_publico": true,
+      "umbral_persona_viva_anios": 90,
+      "criterio_vivo": "Se considera viva a toda persona de menos de 90 años, salvo confirmación de fallecimiento.",
+      "prohibido_publicar": [
+        "fecha exacta de nacimiento de personas vivas",
+        "domicilio o dirección",
+        "correo electrónico",
+        "teléfono",
+        "documentos de identidad",
+        "datos de salud u otros datos sensibles"
+      ],
+      "nombre_publico_persona_viva": "Iniciales, o nombre de pila + \"Persona viva (privada)\", salvo autorización explícita.",
+      "excepcion_nodo_raiz": "El nodo raíz p001 se publica con nombre y ubicación aproximada porque el titular del repositorio lo autorizó para este proyecto. Siguen prohibidos sus datos privados exactos.",
+      "investigacion_en_linea": "No investigar en internet a personas vivas."
+    },
+    "reglas_evidencia": {
+      "Confirmado": "Respaldado por un registro primario citado (acta, partida, censo u otro documento original o copia fiel).",
+      "Probable": "Evidencia indirecta fuerte, todavía sin el registro primario que cierre el vínculo.",
+      "Posible": "Pista no verificada, hipótesis de trabajo o relato familiar. No es un hecho.",
+      "no_inventar": "Nunca inventar fechas, lugares, nombres ni parentescos. Si falta evidencia, el campo queda vacío o el vínculo no se crea.",
+      "familysearch": "FamilySearch se usa solo en modo lectura: consultar índices y registros, citar la fuente, no editar árboles ajenos ni copiar parentescos no documentados."
+    },
+    "esquema": {
+      "personas": "Cada persona tiene id estable (p001, p002, …). En personas vivas solo campos públicos seguros.",
+      "relaciones": "tipo + desde + hasta + estado (Confirmado|Probable|Posible) + fuentes (ids de documentos). Convención: desde es el progenitor o cónyuge; hasta es el hijo/a o el otro cónyuge. Tipos: padre_de, madre_de, conyuge_de.",
+      "documentos": "Registros primarios o copias guardadas en documentos/. Toda cita de Confirmado debe apuntar a un id de esta lista.",
+      "fotos": "Imágenes familiares. No publicar fotos de personas vivas sin autorización.",
+      "cronologia": "Eventos fechados ligados a personas y, si corresponde, a documentos.",
+      "lugares": "Localidades mencionadas. Distinguir ubicación aproximada actual de lugar de nacimiento documentado.",
+      "pistas_sin_probar": "Hipótesis y relatos que aún no alcanzan Probable ni Confirmado.",
+      "que_buscar": "Lista de trabajo. Cada ítem indica qué registro falta y dónde buscarlo."
+    }
+  },
+  "personas": [
+    {
+      "id": "p001",
+      "nombre": "Francisco Pérez",
+      "ubicacion": "Tucumán, Argentina",
+      "estado": "vivo",
+      "rol": "raiz",
+      "privacidad": "publicacion_autorizada_limitada",
+      "notas": "Nodo raíz de la investigación. Persona viva (privada): no se publican fecha exacta de nacimiento, domicilio, correo ni teléfono. La ubicación es aproximada y no implica un lugar de nacimiento documentado."
+    }
+  ],
+  "relaciones": [],
+  "documentos": [],
+  "fotos": [],
+  "cronologia": [],
+  "lugares": [
+    {
+      "id": "l001",
+      "nombre": "Tucumán, Argentina",
+      "tipo": "provincia",
+      "pais": "Argentina",
+      "notas": "Ubicación aproximada del nodo raíz. No es un lugar de nacimiento documentado."
+    }
+  ],
+  "pistas_sin_probar": [
+    {
+      "id": "pista001",
+      "titulo": "Posible ascendencia italiana",
+      "estado": "Posible",
+      "personas": ["p001"],
+      "descripcion": "Hay una pista familiar de posible ascendencia italiana. Todavía no hay inmigrante identificado, ni generación, ni pueblo de origen, ni fechas. No debe tratarse como hecho ni usarse para crear personas o relaciones.",
+      "fuentes": [],
+      "siguiente_paso": "Anotar el relato en HISTORIAS.md (quién lo contó y qué dijo exactamente) y buscar apellidos, variantes y registros de inmigración solo después de documentar a padres y abuelos con actas."
+    }
+  ],
+  "que_buscar": [
+    {
+      "id": "q001",
+      "paso": 1,
+      "titulo": "Reunir documentos que ya existan en la familia",
+      "descripcion": "Localizar partidas, libretas, certificados y fotos que la familia ya tenga. Guardar copias en documentos/ solo si no exponen datos privados de personas vivas. Lo que no pueda publicarse se describe sin incluir el dato sensible.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q002",
+      "paso": 1,
+      "titulo": "Entrevistar a familiares y separar relatos de hechos",
+      "descripcion": "Anotar nombres, lugares y fechas aproximadas que recuerde la familia en HISTORIAS.md, con quién lo dijo y cuándo. Todo relato entra como Posible hasta que un registro lo respalde.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q003",
+      "paso": 1,
+      "titulo": "Identificar a padres y abuelos con actas, no con memoria sola",
+      "descripcion": "Buscar actas de nacimiento, matrimonio y defunción en el Registro Civil y, para fechas anteriores al registro civil, en parroquias. Cada vínculo nuevo se crea solo con estado Confirmado, Probable o Posible y con fuentes citadas.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q004",
+      "paso": 1,
+      "titulo": "Consultar FamilySearch en modo solo lectura",
+      "descripcion": "Usar FamilySearch para localizar índices y registros. Citar la fuente en documentos/. No editar árboles colaborativos ni copiar parentescos que no tengan registro.",
+      "prioridad": "media",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q005",
+      "paso": 1,
+      "titulo": "Investigar la pista de ascendencia italiana",
+      "descripcion": "Cuando estén documentadas las generaciones cercanas, buscar variantes de apellido, parroquia de origen y posibles registros de inmigración. Mientras no haya registro, la pista permanece en pistas_sin_probar como Posible.",
+      "prioridad": "media",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q006",
+      "paso": 1,
+      "titulo": "Registrar cada búsqueda, también las negativas",
+      "descripcion": "Anotar fecha, rama o persona, fuente, consulta, resultado y siguiente paso en registro-de-busquedas.md. Una búsqueda sin resultado también es evidencia de trabajo y evita repetir el mismo intento.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    }
+  ]
+}
