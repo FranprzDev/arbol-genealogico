@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Árbol genealógico · Francisco Pérez</title>
+  <style>
+    :root {
+      --papel: #f3eee4;
+      --papel-2: #fffdf8;
+      --tinta: #2a241c;
+      --tinta-suave: #5c5348;
+      --linea: #d7cfc0;
+      --sello: #8b3a2a;
+      --sello-oscuro: #6c2c20;
+      --confirmado: #1f7a4d;
+      --confirmado-fondo: #e5f4eb;
+      --probable: #9a6b12;
+      --probable-fondo: #f8efd6;
+      --posible: #5b4d86;
+      --posible-fondo: #eeeaf6;
+      --sombra: 0 10px 30px rgba(42, 36, 28, 0.08);
+      --radio: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+      color: var(--tinta);
+      background:
+        radial-gradient(circle at top left, rgba(139, 58, 42, 0.06), transparent 28%),
+        linear-gradient(180deg, #f7f2e9 0%, var(--papel) 100%);
+    }
+
+    header {
+      padding: 22px 24px 12px;
+      border-bottom: 1px solid var(--linea);
+      background: rgba(255, 253, 248, 0.88);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .marca {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-family: Georgia, "Palatino Linotype", serif;
+      font-size: 1.7rem;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitulo, .meta-linea, .aviso, .vacio, .ayuda {
+      color: var(--tinta-suave);
+    }
+
+    .subtitulo { margin: 0; }
+
+    .acciones {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button, .file-label {
+      appearance: none;
+      border: 1px solid var(--linea);
+      background: var(--papel-2);
+      color: var(--tinta);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover, .file-label:hover { border-color: var(--sello); }
+    button.primario {
+      background: var(--sello);
+      border-color: var(--sello);
+      color: #fff;
+    }
+    button.primario:hover { background: var(--sello-oscuro); }
+
+    .file-label input { display: none; }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 12px 24px 0;
+    }
+
+    nav button {
+      border-radius: 10px 10px 0 0;
+      border-bottom: none;
+      background: transparent;
+    }
+
+    nav button.activa {
+      background: var(--papel-2);
+      border-color: var(--linea);
+      color: var(--sello);
+      font-weight: 650;
+    }
+
+    main { padding: 0 24px 32px; }
+
+    .panel {
+      display: none;
+      background: var(--papel-2);
+      border: 1px solid var(--linea);
+      border-radius: 0 var(--radio) var(--radio) var(--radio);
+      box-shadow: var(--sombra);
+      min-height: 62vh;
+      padding: 18px;
+    }
+
+    .panel.activa { display: block; }
+
+    .aviso {
+      margin: 12px 24px 0;
+      padding: 10px 14px;
+      border: 1px solid #e2d3a6;
+      background: #fff8e8;
+      border-radius: 10px;
+    }
+
+    .aviso[hidden], .error[hidden] { display: none; }
+
+    .error {
+      margin: 12px 24px 0;
+      padding: 10px 14px;
+      border: 1px solid #e0b4ae;
+      background: #fdecea;
+      color: #7a241c;
+      border-radius: 10px;
+    }
+
+    .barra-arbol, .barra-personas {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .leyenda { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .insignia {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .insignia.Confirmado { background: var(--confirmado-fondo); color: var(--confirmado); }
+    .insignia.Probable { background: var(--probable-fondo); color: var(--probable); }
+    .insignia.Posible { background: var(--posible-fondo); color: var(--posible); }
+    .insignia.vivo { background: #ece7dc; color: #5c5348; }
+    .insignia.fallecido { background: #e7eef4; color: #35556e; }
+
+    #lienzo-arbol {
+      position: relative;
+      height: min(68vh, 720px);
+      overflow: hidden;
+      border: 1px solid var(--linea);
+      border-radius: 12px;
+      background:
+        linear-gradient(90deg, rgba(42, 36, 28, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+        linear-gradient(rgba(42, 36, 28, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+        #fbf7f0;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #lienzo-arbol.arrastrando { cursor: grabbing; }
+
+    #escenario {
+      position: absolute;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #svg-relaciones {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .nodo {
+      position: absolute;
+      width: 220px;
+      min-height: 108px;
+      padding: 12px 12px 10px;
+      background: #fff;
+      border: 1px solid var(--linea);
+      border-top: 4px solid var(--sello);
+      border-radius: 12px;
+      box-shadow: var(--sombra);
+      cursor: pointer;
+    }
+
+    .nodo.seleccionado { outline: 2px solid var(--sello); }
+    .nodo h3 { margin: 0 0 4px; font-size: 1rem; }
+    .nodo p { margin: 0; color: var(--tinta-suave); font-size: 0.88rem; }
+    .nodo .fila-insignias { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+    .detalle {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px dashed var(--linea);
+      border-radius: 12px;
+      background: #fcfaf6;
+    }
+
+    .controles-zoom { display: flex; gap: 6px; }
+
+    input[type="search"], select {
+      border: 1px solid var(--linea);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      background: #fff;
+      min-width: 180px;
+    }
+
+    .grilla {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .tarjeta {
+      border: 1px solid var(--linea);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .tarjeta h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .tarjeta p { margin: 0 0 8px; color: var(--tinta-suave); }
+    .tarjeta .meta { font-size: 0.85rem; }
+
+    .tabla-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--linea);
+      vertical-align: top;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+
+    th:nth-child(1), td:nth-child(1),
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(4), td:nth-child(4) {
+      white-space: nowrap;
+    }
+
+    th { color: var(--tinta-suave); font-weight: 650; }
+
+    .vacio {
+      padding: 28px 8px;
+      text-align: center;
+    }
+
+    footer {
+      padding: 0 24px 24px;
+      color: var(--tinta-suave);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 720px) {
+      header, nav, main, footer, .aviso, .error { padding-left: 14px; padding-right: 14px; }
+      .panel { border-radius: 0 0 var(--radio) var(--radio); }
+      #lienzo-arbol { height: 58vh; }
+      table, thead, tbody, th, td, tr { display: block; width: 100%; }
+      thead { display: none; }
+      tr {
+        border: 1px solid var(--linea);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        padding: 8px 10px;
+        background: #fff;
+      }
+      td { border: none; padding: 4px 0; white-space: normal; }
+      td::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--tinta-suave);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="marca">
+      <div>
+        <h1 id="titulo-proyecto">Árbol genealógico</h1>
+        <p class="subtitulo" id="subtitulo-proyecto">Visor offline · evidencia primero</p>
+      </div>
+      <div class="acciones">
+        <label class="file-label">Cargar datos.json
+          <input id="selector-json" type="file" accept="application/json,.json">
+        </label>
+        <button type="button" id="btn-recargar">Recargar</button>
+      </div>
+    </div>
+    <p class="meta-linea" id="meta-linea"></p>
+  </header>
+
+  <div class="aviso" id="aviso-fuente" hidden></div>
+  <div class="error" id="error-carga" hidden></div>
+
+  <nav id="pestanas" aria-label="Secciones">
+    <button type="button" data-panel="arbol" class="activa">Árbol</button>
+    <button type="button" data-panel="personas">Personas</button>
+    <button type="button" data-panel="fotos">Fotos</button>
+    <button type="button" data-panel="cronologia">Cronología</button>
+    <button type="button" data-panel="lugares">Lugares</button>
+    <button type="button" data-panel="pistas">Pistas sin probar</button>
+    <button type="button" data-panel="buscar">Qué buscar</button>
+  </nav>
+
+  <main>
+    <section class="panel activa" id="panel-arbol">
+      <div class="barra-arbol">
+        <div class="leyenda">
+          <span class="insignia Confirmado">Confirmado</span>
+          <span class="insignia Probable">Probable</span>
+          <span class="insignia Posible">Posible</span>
+        </div>
+        <div class="controles-zoom">
+          <button type="button" id="btn-alejar" aria-label="Alejar">−</button>
+          <button type="button" id="btn-acercar" aria-label="Acercar">+</button>
+          <button type="button" id="btn-centrar">Centrar</button>
+        </div>
+      </div>
+      <div id="lienzo-arbol">
+        <div id="escenario">
+          <svg id="svg-relaciones"></svg>
+        </div>
+      </div>
+      <div class="detalle" id="detalle-persona">Elegí una persona del árbol para ver su ficha pública.</div>
+      <p class="ayuda">Arrastrá para mover el árbol. Usá la rueda o los botones para acercar y alejar. Los padres todavía no documentados no se dibujan: no se inventan personas.</p>
+    </section>
+
+    <section class="panel" id="panel-personas">
+      <div class="barra-personas">
+        <input id="filtro-personas" type="search" placeholder="Buscar por nombre, id o lugar">
+        <select id="filtro-estado">
+          <option value="">Todos los estados</option>
+          <option value="vivo">Vivas</option>
+          <option value="fallecido">Fallecidas</option>
+        </select>
+      </div>
+      <div class="grilla" id="lista-personas"></div>
+    </section>
+
+    <section class="panel" id="panel-fotos"><div id="lista-fotos"></div></section>
+    <section class="panel" id="panel-cronologia"><div id="lista-cronologia"></div></section>
+    <section class="panel" id="panel-lugares"><div id="lista-lugares"></div></section>
+    <section class="panel" id="panel-pistas"><div id="lista-pistas"></div></section>
+    <section class="panel" id="panel-buscar"><div id="lista-buscar"></div></section>
+  </main>
+
+  <footer>
+    Repositorio público. Las personas vivas se muestran solo con datos autorizados.
+    Los estados Confirmado, Probable y Posible describen la evidencia, no la certeza familiar.
+  </footer>
+
+  <script type="application/json" id="datos-fallback">
+{
+  "meta": {
+    "proyecto": "Árbol genealógico verificable de Francisco Pérez",
+    "repositorio": "arbol-genealogico",
+    "persona_raiz": "p001",
+    "ultima_actualizacion": "2026-12-25",
+    "idioma": "es",
+    "visibilidad": "publico",
+    "descripcion": "Fuente única de verdad para hechos estructurados. Toda afirmación genealógica vive aquí y se clasifica por evidencia. Los relatos orales van en HISTORIAS.md y no se tratan como hechos.",
+    "reglas_privacidad": {
+      "repositorio_publico": true,
+      "umbral_persona_viva_anios": 90,
+      "criterio_vivo": "Se considera viva a toda persona de menos de 90 años, salvo confirmación de fallecimiento.",
+      "prohibido_publicar": [
+        "fecha exacta de nacimiento de personas vivas",
+        "domicilio o dirección",
+        "correo electrónico",
+        "teléfono",
+        "documentos de identidad",
+        "datos de salud u otros datos sensibles"
+      ],
+      "nombre_publico_persona_viva": "Iniciales, o nombre de pila + \"Persona viva (privada)\", salvo autorización explícita.",
+      "excepcion_nodo_raiz": "El nodo raíz p001 se publica con nombre y ubicación aproximada porque el titular del repositorio lo autorizó para este proyecto. Siguen prohibidos sus datos privados exactos.",
+      "investigacion_en_linea": "No investigar en internet a personas vivas."
+    },
+    "reglas_evidencia": {
+      "Confirmado": "Respaldado por un registro primario citado (acta, partida, censo u otro documento original o copia fiel).",
+      "Probable": "Evidencia indirecta fuerte, todavía sin el registro primario que cierre el vínculo.",
+      "Posible": "Pista no verificada, hipótesis de trabajo o relato familiar. No es un hecho.",
+      "no_inventar": "Nunca inventar fechas, lugares, nombres ni parentescos. Si falta evidencia, el campo queda vacío o el vínculo no se crea.",
+      "familysearch": "FamilySearch se usa solo en modo lectura: consultar índices y registros, citar la fuente, no editar árboles ajenos ni copiar parentescos no documentados."
+    },
+    "esquema": {
+      "personas": "Cada persona tiene id estable (p001, p002, …). En personas vivas solo campos públicos seguros.",
+      "relaciones": "tipo + desde + hasta + estado (Confirmado|Probable|Posible) + fuentes (ids de documentos). Convención: desde es el progenitor o cónyuge; hasta es el hijo/a o el otro cónyuge. Tipos: padre_de, madre_de, conyuge_de.",
+      "documentos": "Registros primarios o copias guardadas en documentos/. Toda cita de Confirmado debe apuntar a un id de esta lista.",
+      "fotos": "Imágenes familiares. No publicar fotos de personas vivas sin autorización.",
+      "cronologia": "Eventos fechados ligados a personas y, si corresponde, a documentos.",
+      "lugares": "Localidades mencionadas. Distinguir ubicación aproximada actual de lugar de nacimiento documentado.",
+      "pistas_sin_probar": "Hipótesis y relatos que aún no alcanzan Probable ni Confirmado.",
+      "que_buscar": "Lista de trabajo. Cada ítem indica qué registro falta y dónde buscarlo."
+    }
+  },
+  "personas": [
+    {
+      "id": "p001",
+      "nombre": "Francisco Pérez",
+      "ubicacion": "Tucumán, Argentina",
+      "estado": "vivo",
+      "rol": "raiz",
+      "privacidad": "publicacion_autorizada_limitada",
+      "notas": "Nodo raíz de la investigación. Persona viva (privada): no se publican fecha exacta de nacimiento, domicilio, correo ni teléfono. La ubicación es aproximada y no implica un lugar de nacimiento documentado."
+    }
+  ],
+  "relaciones": [],
+  "documentos": [],
+  "fotos": [],
+  "cronologia": [],
+  "lugares": [
+    {
+      "id": "l001",
+      "nombre": "Tucumán, Argentina",
+      "tipo": "provincia",
+      "pais": "Argentina",
+      "notas": "Ubicación aproximada del nodo raíz. No es un lugar de nacimiento documentado."
+    }
+  ],
+  "pistas_sin_probar": [
+    {
+      "id": "pista001",
+      "titulo": "Posible ascendencia italiana",
+      "estado": "Posible",
+      "personas": ["p001"],
+      "descripcion": "Hay una pista familiar de posible ascendencia italiana. Todavía no hay inmigrante identificado, ni generación, ni pueblo de origen, ni fechas. No debe tratarse como hecho ni usarse para crear personas o relaciones.",
+      "fuentes": [],
+      "siguiente_paso": "Anotar el relato en HISTORIAS.md (quién lo contó y qué dijo exactamente) y buscar apellidos, variantes y registros de inmigración solo después de documentar a padres y abuelos con actas."
+    }
+  ],
+  "que_buscar": [
+    {
+      "id": "q001",
+      "paso": 1,
+      "titulo": "Reunir documentos que ya existan en la familia",
+      "descripcion": "Localizar partidas, libretas, certificados y fotos que la familia ya tenga. Guardar copias en documentos/ solo si no exponen datos privados de personas vivas. Lo que no pueda publicarse se describe sin incluir el dato sensible.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q002",
+      "paso": 1,
+      "titulo": "Entrevistar a familiares y separar relatos de hechos",
+      "descripcion": "Anotar nombres, lugares y fechas aproximadas que recuerde la familia en HISTORIAS.md, con quién lo dijo y cuándo. Todo relato entra como Posible hasta que un registro lo respalde.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q003",
+      "paso": 1,
+      "titulo": "Identificar a padres y abuelos con actas, no con memoria sola",
+      "descripcion": "Buscar actas de nacimiento, matrimonio y defunción en el Registro Civil y, para fechas anteriores al registro civil, en parroquias. Cada vínculo nuevo se crea solo con estado Confirmado, Probable o Posible y con fuentes citadas.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q004",
+      "paso": 1,
+      "titulo": "Consultar FamilySearch en modo solo lectura",
+      "descripcion": "Usar FamilySearch para localizar índices y registros. Citar la fuente en documentos/. No editar árboles colaborativos ni copiar parentescos que no tengan registro.",
+      "prioridad": "media",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q005",
+      "paso": 1,
+      "titulo": "Investigar la pista de ascendencia italiana",
+      "descripcion": "Cuando estén documentadas las generaciones cercanas, buscar variantes de apellido, parroquia de origen y posibles registros de inmigración. Mientras no haya registro, la pista permanece en pistas_sin_probar como Posible.",
+      "prioridad": "media",
+      "estado": "pendiente",
+      "persona": "p001"
+    },
+    {
+      "id": "q006",
+      "paso": 1,
+      "titulo": "Registrar cada búsqueda, también las negativas",
+      "descripcion": "Anotar fecha, rama o persona, fuente, consulta, resultado y siguiente paso en registro-de-busquedas.md. Una búsqueda sin resultado también es evidencia de trabajo y evita repetir el mismo intento.",
+      "prioridad": "alta",
+      "estado": "pendiente",
+      "persona": "p001"
+    }
+  ]
+}
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var NODE_W = 220;
+      var NODE_H = 118;
+      var GAP_X = 36;
+      var GAP_Y = 78;
+      var estadoApp = {
+        datos: null,
+        fuente: "",
+        seleccion: null,
+        escala: 1,
+        panX: 40,
+        panY: 40,
+        arrastrando: false,
+        ultimoX: 0,
+        ultimoY: 0
+      };
+
+      var els = {
+        aviso: document.getElementById("aviso-fuente"),
+        error: document.getElementById("error-carga"),
+        titulo: document.getElementById("titulo-proyecto"),
+        subtitulo: document.getElementById("subtitulo-proyecto"),
+        meta: document.getElementById("meta-linea"),
+        lienzo: document.getElementById("lienzo-arbol"),
+        escenario: document.getElementById("escenario"),
+        svg: document.getElementById("svg-relaciones"),
+        detalle: document.getElementById("detalle-persona"),
+        listaPersonas: document.getElementById("lista-personas"),
+        filtroPersonas: document.getElementById("filtro-personas"),
+        filtroEstado: document.getElementById("filtro-estado")
+      };
+
+      function texto(valor) {
+        return valor == null ? "" : String(valor);
+      }
+
+      function escapar(valor) {
+        return texto(valor)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function leerFallback() {
+        return JSON.parse(document.getElementById("datos-fallback").textContent);
+      }
+
+      function mostrarError(mensaje) {
+        els.error.hidden = false;
+        els.error.textContent = mensaje;
+      }
+
+      function limpiarError() {
+        els.error.hidden = true;
+        els.error.textContent = "";
+      }
+
+      function mostrarAviso(mensaje) {
+        if (!mensaje) {
+          els.aviso.hidden = true;
+          els.aviso.textContent = "";
+          return;
+        }
+        els.aviso.hidden = false;
+        els.aviso.textContent = mensaje;
+      }
+
+      function personaPorId(id) {
+        var personas = (estadoApp.datos && estadoApp.datos.personas) || [];
+        for (var i = 0; i < personas.length; i += 1) {
+          if (personas[i].id === id) return personas[i];
+        }
+        return null;
+      }
+
+      function relaciones() {
+        return (estadoApp.datos && estadoApp.datos.relaciones) || [];
+      }
+
+      function padresDe(id) {
+        return relaciones().filter(function (rel) {
+          return (rel.tipo === "padre_de" || rel.tipo === "madre_de") && rel.hasta === id;
+        });
+      }
+
+      function conyugesDe(id) {
+        return relaciones().filter(function (rel) {
+          return rel.tipo === "conyuge_de" && (rel.desde === id || rel.hasta === id);
+        });
+      }
+
+      function insigniaEstado(estado) {
+        if (!estado) return "";
+        return '<span class="insignia ' + escapar(estado) + '">' + escapar(estado) + "</span>";
+      }
+
+      function aplicarDatos(datos, fuente, aviso) {
+        if (!datos || !Array.isArray(datos.personas)) {
+          throw new Error("El JSON no tiene un arreglo personas.");
+        }
+        estadoApp.datos = datos;
+        estadoApp.fuente = fuente;
+        estadoApp.seleccion = (datos.meta && datos.meta.persona_raiz) || (datos.personas[0] && datos.personas[0].id) || null;
+        limpiarError();
+        mostrarAviso(aviso || "");
+        renderTodo();
+        centrarArbol();
+      }
+
+      function cargarDesdeFetch() {
+        return fetch("datos.json", { cache: "no-store" }).then(function (respuesta) {
+          if (!respuesta.ok) throw new Error("No se pudo leer datos.json");
+          return respuesta.json();
+        });
+      }
+
+      function cargarInicial() {
+        limpiarError();
+        cargarDesdeFetch()
+          .then(function (datos) {
+            aplicarDatos(datos, "datos.json", "");
+          })
+          .catch(function () {
+            try {
+              aplicarDatos(
+                leerFallback(),
+                "copia integrada",
+                "No se pudo leer datos.json desde esta ubicación (pasa al abrir el archivo con file://). Se muestra la copia integrada. Para ver el JSON actual, usá Cargar datos.json o un servidor local."
+              );
+            } catch (error) {
+              mostrarError("No se pudieron cargar los datos: " + error.message);
+            }
+          });
+      }
+
+      function renderTodo() {
+        var datos = estadoApp.datos;
+        var meta = datos.meta || {};
+        els.titulo.textContent = meta.proyecto || "Árbol genealógico";
+        els.subtitulo.textContent = "Visor offline · fuente: " + estadoApp.fuente;
+        els.meta.textContent = "Última actualización: " + (meta.ultima_actualizacion || "sin fecha") +
+          " · Personas: " + ((datos.personas || []).length) +
+          " · Relaciones: " + ((datos.relaciones || []).length);
+        renderArbol();
+        renderPersonas();
+        renderFotos();
+        renderCronologia();
+        renderLugares();
+        renderPistas();
+        renderBuscar();
+        renderDetalle(estadoApp.seleccion);
+      }
+
+      function anchoSubarbol(id, vistos) {
+        if (vistos[id]) return NODE_W + GAP_X;
+        vistos[id] = true;
+        var padres = padresDe(id);
+        if (!padres.length) return NODE_W + GAP_X;
+        var total = 0;
+        for (var i = 0; i < padres.length; i += 1) {
+          total += anchoSubarbol(padres[i].desde, vistos);
+        }
+        return Math.max(NODE_W + GAP_X, total);
+      }
+
+      function construirArbol() {
+        var datos = estadoApp.datos;
+        var raiz = (datos.meta && datos.meta.persona_raiz) || (datos.personas[0] && datos.personas[0].id);
+        var nodos = [];
+        var enlaces = [];
+        var ocupados = {};
+
+        function colocar(id, izquierda, generacion, vistos) {
+          if (!id || vistos[id]) return;
+          vistos[id] = true;
+          var ancho = anchoSubarbol(id, {});
+          var x = izquierda + ancho / 2 - NODE_W / 2;
+          var y = generacion * (NODE_H + GAP_Y);
+          nodos.push({ id: id, x: x, y: y, generacion: generacion });
+          ocupados[id] = true;
+
+          var padres = padresDe(id);
+          var cursor = izquierda;
+          for (var i = 0; i < padres.length; i += 1) {
+            var padreId = padres[i].desde;
+            var anchoPadre = anchoSubarbol(padreId, {});
+            colocar(padreId, cursor, generacion + 1, vistos);
+            enlaces.push({
+              desde: padreId,
+              hasta: id,
+              estado: padres[i].estado || "Posible",
+              tipo: padres[i].tipo
+            });
+            cursor += anchoPadre;
+          }
+
+          var uniones = conyugesDe(id);
+          for (var j = 0; j < uniones.length; j += 1) {
+            var otro = uniones[j].desde === id ? uniones[j].hasta : uniones[j].desde;
+            if (!ocupados[otro] && personaPorId(otro)) {
+              var xConyuge = x + NODE_W + 18;
+              nodos.push({ id: otro, x: xConyuge, y: y, generacion: generacion });
+              ocupados[otro] = true;
+              enlaces.push({
+                desde: id,
+                hasta: otro,
+                estado: uniones[j].estado || "Posible",
+                tipo: "conyuge_de",
+                horizontal: true
+              });
+            }
+          }
+        }
+
+        if (raiz) colocar(raiz, 0, 0, {});
+
+        (datos.personas || []).forEach(function (persona, indice) {
+          if (!ocupados[persona.id]) {
+            nodos.push({
+              id: persona.id,
+              x: indice * (NODE_W + GAP_X),
+              y: -1 * (NODE_H + GAP_Y),
+              generacion: -1
+            });
+          }
+        });
+
+        var maxGen = 0;
+        nodos.forEach(function (nodo) {
+          if (nodo.generacion > maxGen) maxGen = nodo.generacion;
+        });
+        nodos.forEach(function (nodo) {
+          nodo.y = (maxGen - nodo.generacion) * (NODE_H + GAP_Y);
+        });
+
+        return { nodos: nodos, enlaces: enlaces, maxGen: maxGen };
+      }
+
+      function colorEstado(estado) {
+        if (estado === "Confirmado") return "#1f7a4d";
+        if (estado === "Probable") return "#9a6b12";
+        return "#5b4d86";
+      }
+
+      function renderArbol() {
+        var construido = construirArbol();
+        var nodos = construido.nodos;
+        var porId = {};
+        els.escenario.querySelectorAll(".nodo").forEach(function (nodo) { nodo.remove(); });
+
+        var maxX = 0;
+        var maxY = 0;
+        nodos.forEach(function (nodo) {
+          porId[nodo.id] = nodo;
+          if (nodo.x + NODE_W > maxX) maxX = nodo.x + NODE_W;
+          if (nodo.y + NODE_H > maxY) maxY = nodo.y + NODE_H;
+        });
+
+        els.escenario.style.width = Math.max(maxX + 40, 400) + "px";
+        els.escenario.style.height = Math.max(maxY + 40, 280) + "px";
+        els.svg.setAttribute("width", String(Math.max(maxX + 40, 400)));
+        els.svg.setAttribute("height", String(Math.max(maxY + 40, 280)));
+
+        var svgHtml = "";
+        construido.enlaces.forEach(function (enlace) {
+          var a = porId[enlace.desde];
+          var b = porId[enlace.hasta];
+          if (!a || !b) return;
+          var x1, y1, x2, y2, d;
+          if (enlace.horizontal) {
+            x1 = a.x + NODE_W;
+            y1 = a.y + NODE_H / 2;
+            x2 = b.x;
+            y2 = b.y + NODE_H / 2;
+            d = "M" + x1 + " " + y1 + " L" + x2 + " " + y2;
+          } else {
+            x1 = a.x + NODE_W / 2;
+            y1 = a.y + NODE_H;
+            x2 = b.x + NODE_W / 2;
+            y2 = b.y;
+            var mid = (y1 + y2) / 2;
+            d = "M" + x1 + " " + y1 + " C" + x1 + " " + mid + ", " + x2 + " " + mid + ", " + x2 + " " + y2;
+          }
+          svgHtml += '<path d="' + d + '" fill="none" stroke="' + colorEstado(enlace.estado) +
+            '" stroke-width="2.5" stroke-dasharray="' + (enlace.estado === "Confirmado" ? "0" : "6 5") + '"></path>';
+        });
+        els.svg.innerHTML = svgHtml;
+
+        nodos.forEach(function (nodo) {
+          var persona = personaPorId(nodo.id);
+          if (!persona) return;
+          var card = document.createElement("article");
+          card.className = "nodo" + (estadoApp.seleccion === persona.id ? " seleccionado" : "");
+          card.style.left = nodo.x + "px";
+          card.style.top = nodo.y + "px";
+          card.dataset.id = persona.id;
+          var rels = padresDe(persona.id);
+          var estadoVinculo = rels.length ? rels[0].estado : "";
+          card.innerHTML =
+            "<h3>" + escapar(persona.nombre || persona.id) + "</h3>" +
+            "<p>" + escapar(persona.ubicacion || "Ubicación no documentada") + "</p>" +
+            '<div class="fila-insignias">' +
+              insigniaEstado(persona.estado) +
+              (estadoVinculo ? insigniaEstado(estadoVinculo) : "") +
+            "</div>";
+          card.addEventListener("click", function (evento) {
+            evento.stopPropagation();
+            estadoApp.seleccion = persona.id;
+            renderArbol();
+            renderDetalle(persona.id);
+          });
+          els.escenario.appendChild(card);
+        });
+
+        aplicarTransformacion();
+      }
+
+      function aplicarTransformacion() {
+        els.escenario.style.transform = "translate(" + estadoApp.panX + "px, " + estadoApp.panY + "px) scale(" + estadoApp.escala + ")";
+      }
+
+      function centrarArbol() {
+        var rect = els.lienzo.getBoundingClientRect();
+        var ancho = parseFloat(els.escenario.style.width) || 400;
+        var alto = parseFloat(els.escenario.style.height) || 280;
+        estadoApp.escala = 1;
+        estadoApp.panX = Math.max(24, (rect.width - ancho) / 2);
+        estadoApp.panY = Math.max(24, (rect.height - alto) / 2);
+        aplicarTransformacion();
+      }
+
+      function zoomEn(factor, origenX, origenY) {
+        var nueva = Math.min(2.4, Math.max(0.4, estadoApp.escala * factor));
+        var rect = els.lienzo.getBoundingClientRect();
+        var cx = origenX == null ? rect.width / 2 : origenX;
+        var cy = origenY == null ? rect.height / 2 : origenY;
+        estadoApp.panX = cx - ((cx - estadoApp.panX) * (nueva / estadoApp.escala));
+        estadoApp.panY = cy - ((cy - estadoApp.panY) * (nueva / estadoApp.escala));
+        estadoApp.escala = nueva;
+        aplicarTransformacion();
+      }
+
+      function renderDetalle(id) {
+        var persona = personaPorId(id);
+        if (!persona) {
+          els.detalle.textContent = "Elegí una persona del árbol para ver su ficha pública.";
+          return;
+        }
+        var padres = padresDe(id).map(function (rel) {
+          var padre = personaPorId(rel.desde);
+          return (padre ? padre.nombre : rel.desde) + " (" + rel.tipo + ", " + rel.estado + ")";
+        });
+        els.detalle.innerHTML =
+          "<strong>" + escapar(persona.nombre || persona.id) + "</strong> · " + escapar(persona.id) +
+          "<br>" + escapar(persona.ubicacion || "Ubicación no documentada") +
+          " · " + escapar(persona.estado || "estado no indicado") +
+          (persona.notas ? "<br>" + escapar(persona.notas) : "") +
+          "<br>Padres documentados: " + (padres.length ? escapar(padres.join("; ")) : "ninguno todavía");
+      }
+
+      function renderPersonas() {
+        var consulta = (els.filtroPersonas.value || "").trim().toLowerCase();
+        var estado = els.filtroEstado.value;
+        var personas = ((estadoApp.datos && estadoApp.datos.personas) || []).filter(function (persona) {
+          var blob = [persona.id, persona.nombre, persona.ubicacion, persona.notas, persona.estado].join(" ").toLowerCase();
+          var coincideTexto = !consulta || blob.indexOf(consulta) !== -1;
+          var coincideEstado = !estado || persona.estado === estado;
+          return coincideTexto && coincideEstado;
+        });
+
+        if (!personas.length) {
+          els.listaPersonas.innerHTML = '<p class="vacio">No hay personas que coincidan con el filtro.</p>';
+          return;
+        }
+
+        els.listaPersonas.innerHTML = personas.map(function (persona) {
+          return '<article class="tarjeta">' +
+            "<h3>" + escapar(persona.nombre || persona.id) + "</h3>" +
+            "<p>" + escapar(persona.ubicacion || "Ubicación no documentada") + "</p>" +
+            '<div class="fila-insignias">' + insigniaEstado(persona.estado) + "</div>" +
+            '<p class="meta">' + escapar(persona.id) + (persona.notas ? " · " + escapar(persona.notas) : "") + "</p>" +
+            "</article>";
+        }).join("");
+      }
+
+      function vacio(mensaje) {
+        return '<p class="vacio">' + escapar(mensaje) + "</p>";
+      }
+
+      function renderFotos() {
+        var fotos = (estadoApp.datos && estadoApp.datos.fotos) || [];
+        var destino = document.getElementById("lista-fotos");
+        if (!fotos.length) {
+          destino.innerHTML = vacio("Todavía no hay fotos publicadas. No se suben fotos de personas vivas sin autorización.");
+          return;
+        }
+        destino.innerHTML = '<div class="grilla">' + fotos.map(function (foto) {
+          var src = foto.archivo ? escapar(foto.archivo) : "";
+          return '<article class="tarjeta">' +
+            (src ? '<img src="' + src + '" alt="' + escapar(foto.titulo || "Foto familiar") + '" style="width:100%;border-radius:8px;margin-bottom:8px">' : "") +
+            "<h3>" + escapar(foto.titulo || foto.id) + "</h3>" +
+            "<p>" + escapar(foto.notas || "") + "</p>" +
+            "</article>";
+        }).join("") + "</div>";
+      }
+
+      function renderCronologia() {
+        var items = (estadoApp.datos && estadoApp.datos.cronologia) || [];
+        var destino = document.getElementById("lista-cronologia");
+        if (!items.length) {
+          destino.innerHTML = vacio("La cronología está vacía: todavía no hay eventos fechados con evidencia.");
+          return;
+        }
+        destino.innerHTML = '<div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Hecho</th><th>Estado</th><th>Personas</th></tr></thead><tbody>' +
+          items.map(function (item) {
+            return "<tr><td data-label=\"Fecha\">" + escapar(item.fecha || "") + "</td><td data-label=\"Hecho\">" + escapar(item.titulo || item.descripcion || "") +
+              "</td><td data-label=\"Estado\">" + insigniaEstado(item.estado) + "</td><td data-label=\"Personas\">" + escapar((item.personas || []).join(", ")) + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      }
+
+      function renderLugares() {
+        var lugares = (estadoApp.datos && estadoApp.datos.lugares) || [];
+        var destino = document.getElementById("lista-lugares");
+        if (!lugares.length) {
+          destino.innerHTML = vacio("Todavía no hay lugares documentados.");
+          return;
+        }
+        destino.innerHTML = '<div class="grilla">' + lugares.map(function (lugar) {
+          return '<article class="tarjeta"><h3>' + escapar(lugar.nombre || lugar.id) + "</h3>" +
+            "<p>" + escapar(lugar.tipo || "") + (lugar.pais ? " · " + escapar(lugar.pais) : "") + "</p>" +
+            '<p class="meta">' + escapar(lugar.notas || "") + "</p></article>";
+        }).join("") + "</div>";
+      }
+
+      function renderPistas() {
+        var pistas = (estadoApp.datos && estadoApp.datos.pistas_sin_probar) || [];
+        var destino = document.getElementById("lista-pistas");
+        if (!pistas.length) {
+          destino.innerHTML = vacio("No hay pistas sin probar.");
+          return;
+        }
+        destino.innerHTML = '<div class="grilla">' + pistas.map(function (pista) {
+          return '<article class="tarjeta"><h3>' + escapar(pista.titulo || pista.id) + "</h3>" +
+            '<div class="fila-insignias">' + insigniaEstado(pista.estado || "Posible") + "</div>" +
+            "<p>" + escapar(pista.descripcion || "") + "</p>" +
+            '<p class="meta">Siguiente paso: ' + escapar(pista.siguiente_paso || "sin indicar") + "</p></article>";
+        }).join("") + "</div>";
+      }
+
+      function renderBuscar() {
+        var items = (estadoApp.datos && estadoApp.datos.que_buscar) || [];
+        var destino = document.getElementById("lista-buscar");
+        if (!items.length) {
+          destino.innerHTML = vacio("No hay tareas de búsqueda.");
+          return;
+        }
+        destino.innerHTML = '<div class="tabla-wrap"><table><thead><tr><th>Paso</th><th>Qué buscar</th><th>Prioridad</th><th>Estado</th></tr></thead><tbody>' +
+          items.map(function (item) {
+            return "<tr><td data-label=\"Paso\">" + escapar(item.paso || "") + "</td><td data-label=\"Qué buscar\"><strong>" + escapar(item.titulo || "") +
+              "</strong><br>" + escapar(item.descripcion || "") + "</td><td data-label=\"Prioridad\">" + escapar(item.prioridad || "") +
+              "</td><td data-label=\"Estado\">" + escapar(item.estado || "") + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      }
+
+      document.getElementById("pestanas").addEventListener("click", function (evento) {
+        var boton = evento.target.closest("button[data-panel]");
+        if (!boton) return;
+        document.querySelectorAll("#pestanas button").forEach(function (item) { item.classList.remove("activa"); });
+        document.querySelectorAll(".panel").forEach(function (panel) { panel.classList.remove("activa"); });
+        boton.classList.add("activa");
+        document.getElementById("panel-" + boton.dataset.panel).classList.add("activa");
+        if (boton.dataset.panel === "arbol") centrarArbol();
+      });
+
+      els.filtroPersonas.addEventListener("input", renderPersonas);
+      els.filtroEstado.addEventListener("change", renderPersonas);
+      document.getElementById("btn-recargar").addEventListener("click", cargarInicial);
+      document.getElementById("btn-acercar").addEventListener("click", function () { zoomEn(1.15); });
+      document.getElementById("btn-alejar").addEventListener("click", function () { zoomEn(1 / 1.15); });
+      document.getElementById("btn-centrar").addEventListener("click", centrarArbol);
+
+      document.getElementById("selector-json").addEventListener("change", function (evento) {
+        var archivo = evento.target.files && evento.target.files[0];
+        if (!archivo) return;
+        var lector = new FileReader();
+        lector.onload = function () {
+          try {
+            aplicarDatos(JSON.parse(String(lector.result)), archivo.name, "");
+            centrarArbol();
+          } catch (error) {
+            mostrarError("El archivo elegido no es un JSON válido: " + error.message);
+          }
+        };
+        lector.readAsText(archivo);
+      });
+
+      els.lienzo.addEventListener("pointerdown", function (evento) {
+        estadoApp.arrastrando = true;
+        estadoApp.ultimoX = evento.clientX;
+        estadoApp.ultimoY = evento.clientY;
+        els.lienzo.classList.add("arrastrando");
+        els.lienzo.setPointerCapture(evento.pointerId);
+      });
+
+      els.lienzo.addEventListener("pointermove", function (evento) {
+        if (!estadoApp.arrastrando) return;
+        estadoApp.panX += evento.clientX - estadoApp.ultimoX;
+        estadoApp.panY += evento.clientY - estadoApp.ultimoY;
+        estadoApp.ultimoX = evento.clientX;
+        estadoApp.ultimoY = evento.clientY;
+        aplicarTransformacion();
+      });
+
+      function soltar() {
+        estadoApp.arrastrando = false;
+        els.lienzo.classList.remove("arrastrando");
+      }
+
+      els.lienzo.addEventListener("pointerup", soltar);
+      els.lienzo.addEventListener("pointercancel", soltar);
+
+      els.lienzo.addEventListener("wheel", function (evento) {
+        evento.preventDefault();
+        var rect = els.lienzo.getBoundingClientRect();
+        zoomEn(evento.deltaY < 0 ? 1.08 : 1 / 1.08, evento.clientX - rect.left, evento.clientY - rect.top);
+      }, { passive: false });
+
+      window.addEventListener("keydown", function (evento) {
+        if (evento.key === "+" || evento.key === "=") zoomEn(1.15);
+        if (evento.key === "-" || evento.key === "_") zoomEn(1 / 1.15);
+        if (evento.key === "0") centrarArbol();
+      });
+
+      window.addEventListener("error", function (evento) {
+        mostrarError("Error de JavaScript: " + (evento.message || "desconocido"));
+      });
+
+      cargarInicial();
+      window.addEventListener("resize", function () {
+        if (estadoApp.datos) centrarArbol();
+      });
+    })();
+  </script>
+</body>
+</html>
